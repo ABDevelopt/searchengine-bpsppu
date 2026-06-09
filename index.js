@@ -1,0 +1,1 @@
+console.log("Halo, Node.js berhasil berjalan di VS Code!");
