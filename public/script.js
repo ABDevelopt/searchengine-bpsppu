@@ -521,7 +521,15 @@ function getBpsPageUrl(hit) {
 
   if (originalId) {
     if (jenis === 'publication' || konten === 'publikasi') {
-      return `https://${domain}/publication/${originalId}`;
+      const tgl = src.tgl_rilis || src.last_update || '';
+      let datePath = '2020/01/01'; // Default fallback jika tanggal kosong/tidak sesuai
+      if (tgl) {
+        const match = tgl.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+          datePath = `${match[1]}/${match[2]}/${match[3]}`;
+        }
+      }
+      return `https://${domain}/id/publication/${datePath}/${originalId}/`;
     }
     if (jenis === 'news' || konten === 'berita') {
       return `https://${domain}/news/${originalId}`;
