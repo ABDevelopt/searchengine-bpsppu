@@ -15,7 +15,12 @@ const PORT = process.env.PORT || 3000;
 
 // Menyajikan file statis tanpa ekstensi .html
 app.use(express.static(path.join(__dirname, 'public'), {
-  extensions: ['html']
+  extensions: ['html'],
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    }
+  }
 }));
 
 // Route eksplisit: /search → search.html
