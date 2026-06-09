@@ -81,6 +81,9 @@ a { text-decoration: none; }
   min-width: 0;
   max-width: 100%;
 }
+.result-breadcrumb:hover .url {
+  text-decoration: underline;
+}
 .result-breadcrumb .url { 
   color: var(--muted);
   white-space: nowrap;

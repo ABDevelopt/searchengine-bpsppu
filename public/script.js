@@ -177,7 +177,8 @@ document.addEventListener('DOMContentLoaded', () => {
           deskripsi: card.dataset.description,
           tgl: card.dataset.tgl,
           mfd: card.dataset.mfd,
-          score: card.dataset.score
+          score: card.dataset.score,
+          bpsUrl: card.dataset.bpsUrl
         };
         openInfographicModal(data);
       }
@@ -318,9 +319,14 @@ function openInfographicModal(data) {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Unduh Gambar
               </a>
-              <a href="${data.src}" target="_blank" rel="noopener noreferrer" class="info-link-tab">
+              <a href="/api/image-proxy?url=${encodeURIComponent(data.src)}" target="_blank" rel="noopener noreferrer" class="info-link-tab">
                 Buka Gambar Penuh &nearr;
               </a>
+              ${data.bpsUrl ? `
+              <a href="${data.bpsUrl}" target="_blank" rel="noopener noreferrer" class="info-link-tab" style="margin-left: 8px;">
+                Buka Halaman BPS &nearr;
+              </a>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -461,6 +467,45 @@ function renderSkeleton() {
     </div>`.repeat(5);
 }
 
+const MFD_DOMAINS = {
+  '0000': 'www.bps.go.id',
+  '6400': 'kaltim.bps.go.id',
+  '6401': 'paserkab.bps.go.id',
+  '6402': 'kutaikartanegarakab.bps.go.id',
+  '6403': 'beraukab.bps.go.id',
+  '6404': 'kutaibaratkab.bps.go.id',
+  '6405': 'kutaitimurkab.bps.go.id',
+  '6406': 'mahakamulukab.bps.go.id',
+  '6409': 'ppukab.bps.go.id',
+  '6471': 'balikpapankot.bps.go.id',
+  '6472': 'samarindakot.bps.go.id',
+  '6474': 'bontangkot.bps.go.id'
+};
+
+function getBpsPageUrl(hit) {
+  const src = hit._source || {};
+  const mfd = src.mfd || '';
+  const jenis = src.jenis || '';
+  const konten = src.konten || '';
+  const url = src.url || '#';
+
+  const domain = MFD_DOMAINS[mfd] || 'kaltim.bps.go.id';
+
+  // Ekstrak ID konten asli dari bagian akhir hit._id (format: type_mfd_originalId)
+  const idParts = hit._id ? hit._id.split('_') : [];
+  const originalId = idParts.length > 0 ? idParts[idParts.length - 1] : '';
+
+  if (jenis === 'infographic' || konten === 'infografis') {
+    if (originalId) {
+      return `https://${domain}/id/infografis/${originalId}`;
+    }
+    return `https://${domain}/id/infografis`;
+  }
+
+  // Tipe konten lainnya (publikasi, berita, tabel, dll.) sudah menyimpan URL aslinya
+  return url;
+}
+
 // ── RENDER HASIL ──
 function renderHits(hits, query) {
   if (!hits || hits.length === 0) return '';
@@ -488,11 +533,14 @@ function renderHits(hits, query) {
       ? escapeHTML(url) 
       : '#';
 
+    const bpsPageUrl = getBpsPageUrl(hit);
+
     // Deteksi jika tipe konten adalah infografis untuk merender tampilan kartu gambar
     if (jenis === 'infographic' || konten === 'infografis') {
       return `
         <div class="result-item infographic-card"
              data-url="${safeUrl}"
+             data-bps-url="${escapeHTML(bpsPageUrl)}"
              data-title="${escapeHTML(judul)}"
              data-description="${escapeHTML(deskripsi)}"
              data-tgl="${escapeHTML(tgl)}"
@@ -505,10 +553,10 @@ function renderHits(hits, query) {
           </div>
           <div class="infographic-details">
             <div>
-              <div class="result-breadcrumb">
+              <a href="${escapeHTML(bpsPageUrl)}" target="_blank" rel="noopener noreferrer" class="result-breadcrumb" style="text-decoration: none;">
                 <div class="icon-box">${icon}</div>
                 <span class="url">${escapeHTML(urlDisplay)}</span>
-              </div>
+              </a>
               <a href="${safeUrl}" class="result-title">${judulHL}</a>
               ${deskripsi ? `<div class="result-snippet">${snippet}</div>` : ''}
             </div>
@@ -525,10 +573,10 @@ function renderHits(hits, query) {
     // Tampilan standar untuk tipe lainnya (tabel, publikasi, glosarium, brs)
     return `
       <div class="result-item">
-        <div class="result-breadcrumb">
+        <a href="${escapeHTML(bpsPageUrl)}" target="_blank" rel="noopener noreferrer" class="result-breadcrumb" style="text-decoration: none;">
           <div class="icon-box">${icon}</div>
           <span class="url">${escapeHTML(urlDisplay)}</span>
-        </div>
+        </a>
         <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="result-title">${judulHL}</a>
         ${deskripsi ? `<div class="result-snippet">${snippet}</div>` : ''}
         <div class="result-meta">
@@ -538,6 +586,7 @@ function renderHits(hits, query) {
           ${mfd ? `<span>MFD: ${escapeHTML(mfd)}</span>` : ''}
         </div>
       </div>`;
+
   }).join('');
 }
 
