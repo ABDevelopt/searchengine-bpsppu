@@ -5,6 +5,7 @@ const path    = require('path');
 const https   = require('https');
 const http    = require('http');
 const axios   = require('axios');
+const sharp   = require('sharp');
 
 // Agent untuk memaksa koneksi IPv4 pada Axios
 const httpAgent = new http.Agent({ family: 4 });
@@ -86,6 +87,65 @@ app.get('/api/search', async (req, res) => {
     }
   }
 });
+
+// ── IMAGE PROXY & OPTIMIZATION ──
+app.get('/api/image-proxy', async (req, res) => {
+  const targetUrl = req.query.url;
+  const widthStr = req.query.w;
+
+  if (!targetUrl) {
+    return res.status(400).send('Parameter url diperlukan');
+  }
+
+  // Validasi domain tujuan untuk keamanan (hanya bps.go.id dan subdomainnya)
+  try {
+    const parsed = new URL(targetUrl);
+    const hostname = parsed.hostname;
+    if (hostname !== 'webapi.bps.go.id' && hostname !== 'bps.go.id' && !hostname.endsWith('.bps.go.id')) {
+      return res.status(403).send('Forbidden: Hanya domain bps.go.id yang diizinkan');
+    }
+  } catch (e) {
+    return res.status(400).send('Parameter url tidak valid');
+  }
+
+  try {
+    // Ambil gambar dari BPS
+    const response = await axios.get(targetUrl, {
+      responseType: 'arraybuffer',
+      timeout: 10000,
+      httpAgent: httpAgent,
+      httpsAgent: httpsAgent
+    });
+
+    const buffer = Buffer.from(response.data);
+    let pipeline = sharp(buffer);
+
+    if (widthStr) {
+      const width = parseInt(widthStr, 10);
+      if (!isNaN(width) && width > 0) {
+        pipeline = pipeline.resize({
+          width: width,
+          withoutEnlargement: true,
+          fit: 'inside'
+        });
+      }
+    }
+
+    const optimizedBuffer = await pipeline
+      .webp({ quality: 80 })
+      .toBuffer();
+
+    res.setHeader('Content-Type', 'image/webp');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(optimizedBuffer);
+
+  } catch (error) {
+    console.error('Proxy image error, redirecting to original:', error.message);
+    // Jika gagal, redirect ke URL asli sebagai fallback
+    res.redirect(targetUrl);
+  }
+});
+
 
 // Route fallback → index.html
 app.use((req, res) => {

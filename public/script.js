@@ -299,7 +299,7 @@ function openInfographicModal(data) {
       <button class="info-modal-close" id="closeModalBtn" aria-label="Tutup">&times;</button>
       <div class="info-modal-content">
         <div class="info-modal-media">
-          <img src="${data.src}" alt="${data.judul}" onerror="handleModalImageError(this)">
+          <img src="/api/image-proxy?url=${encodeURIComponent(data.src)}&w=800" alt="${data.judul}" onerror="handleModalImageError(this)">
         </div>
         <div class="info-modal-info">
           <div>
@@ -499,7 +499,7 @@ function renderHits(hits, query) {
              data-mfd="${escapeHTML(mfd)}"
              data-score="${escapeHTML(score)}">
           <div class="infographic-preview-container" style="cursor: pointer;">
-            <img src="${safeUrl}" alt="${escapeHTML(judul)}" 
+            <img src="/api/image-proxy?url=${encodeURIComponent(safeUrl)}&w=350" alt="${escapeHTML(judul)}" 
                  onerror="handleImageLoadError(this)" 
                  loading="lazy">
           </div>
