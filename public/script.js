@@ -520,22 +520,24 @@ function getBpsPageUrl(hit) {
   }
 
   if (originalId) {
-    if (jenis === 'publication' || konten === 'publikasi') {
-      const tgl = src.tgl_rilis || src.last_update || '';
-      let datePath = '2020/01/01'; // Default fallback jika tanggal kosong/tidak sesuai
-      if (tgl) {
-        const match = tgl.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (match) {
-          datePath = `${match[1]}/${match[2]}/${match[3]}`;
-        }
+    // Ekstrak path tanggal YYYY/MM/DD
+    const tgl = src.tgl_rilis || src.last_update || '';
+    let datePath = '2020/01/01'; // Default fallback jika tanggal kosong/tidak sesuai
+    if (tgl) {
+      const match = tgl.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) {
+        datePath = `${match[1]}/${match[2]}/${match[3]}`;
       }
+    }
+
+    if (jenis === 'publication' || konten === 'publikasi') {
       return `https://${domain}/id/publication/${datePath}/${originalId}/`;
     }
     if (jenis === 'news' || konten === 'berita') {
-      return `https://${domain}/news/${originalId}`;
+      return `https://${domain}/id/news/${datePath}/${originalId}/`;
     }
     if (jenis === 'pressrelease' || konten === 'brs' || jenis === 'pressrelease') {
-      return `https://${domain}/pressrelease/${originalId}`;
+      return `https://${domain}/id/pressrelease/${datePath}/${originalId}/`;
     }
     if (jenis === 'statictable' || konten === 'tabel' || jenis === 'table' || jenis === 'statictable') {
       try {
