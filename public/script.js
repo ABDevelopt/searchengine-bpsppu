@@ -421,13 +421,43 @@ function highlight(text, query) {
 
 // ── RENDER SKELETON ──
 function renderSkeleton() {
+  const isInfographicTab = (activeContent === 'infographic');
+  if (isInfographicTab) {
+    return `
+      <div class="skeleton-item" style="display:grid; grid-template-columns:140px minmax(0, 1fr); gap:20px; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:24px;">
+        <div class="skeleton" style="width:140px; height:140px; border-radius:8px;"></div>
+        <div style="display:flex; flex-direction:column; justify-content:space-between; min-width:0;">
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="skeleton" style="width:24px; height:24px; border-radius:50%; flex-shrink:0;"></div>
+              <div class="skeleton" style="width:120px; height:14px;"></div>
+            </div>
+            <div class="skeleton" style="width:85%; height:26px; margin:4px 0;"></div>
+            <div class="skeleton" style="width:100%; height:14px;"></div>
+          </div>
+          <div style="display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;">
+            <div class="skeleton" style="width:70px; height:16px; border-radius:4px;"></div>
+            <div class="skeleton" style="width:80px; height:16px; border-radius:4px;"></div>
+            <div class="skeleton" style="width:60px; height:14px;"></div>
+          </div>
+        </div>
+      </div>`.repeat(5);
+  }
+  
   return `
-    <div class="skeleton-item">
-      <div class="skeleton skeleton-line" style="width:45%"></div>
-      <div class="skeleton skeleton-title"></div>
-      <div class="skeleton skeleton-text"></div>
-      <div class="skeleton skeleton-text"></div>
-      <div class="skeleton skeleton-line" style="width:30%; margin-top:10px;"></div>
+    <div class="skeleton-item" style="display:flex; flex-direction:column; gap:8px; margin-bottom:32px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="skeleton" style="width:24px; height:24px; border-radius:50%; flex-shrink:0;"></div>
+        <div class="skeleton" style="width:120px; height:14px;"></div>
+      </div>
+      <div class="skeleton" style="width:80%; height:26px; margin:4px 0;"></div>
+      <div class="skeleton" style="width:100%; height:14px;"></div>
+      <div class="skeleton" style="width:90%; height:14px;"></div>
+      <div style="display:flex; gap:12px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+        <div class="skeleton" style="width:70px; height:16px; border-radius:4px;"></div>
+        <div class="skeleton" style="width:80px; height:16px; border-radius:4px;"></div>
+        <div class="skeleton" style="width:60px; height:14px;"></div>
+      </div>
     </div>`.repeat(5);
 }
 

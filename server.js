@@ -17,14 +17,20 @@ const PORT = process.env.PORT || 3000;
 app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
+    // Jika file HTML, jangan simpan di cache agar referensi asset cache-busting selalu ter-update
+    if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    } else if (filePath.endsWith('.js') || filePath.endsWith('.css') || filePath.match(/\.(png|jpe?g|gif|svg|ico|woff2?)$/)) {
+      // Jika berkas statis (JS, CSS, gambar, ikon, font), simpan di cache browser selama 1 tahun (max-age=31536000)
+      // Karena kita menggunakan parameter versi (?v=...), taktik ini 100% aman dan menaikkan performa loading
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     }
   }
 }));
 
 // Route eksplisit: /search → search.html
 app.get('/search', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.sendFile(path.join(__dirname, 'public', 'search.html'));
 });
 
@@ -83,6 +89,7 @@ app.get('/api/search', async (req, res) => {
 
 // Route fallback → index.html
 app.use((req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
