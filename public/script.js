@@ -506,15 +506,45 @@ function getBpsPageUrl(hit) {
   const mfd = src.mfd || '';
   const jenis = src.jenis || '';
   const konten = src.konten || '';
+  const judul = src.judul || '';
   const url = src.url || '#';
 
   const domain = MFD_DOMAINS[mfd] || 'kaltim.bps.go.id';
+
+  // Ekstrak ID konten asli dari bagian akhir hit._id (format: type_mfd_originalId)
+  const idParts = hit._id ? hit._id.split('_') : [];
+  const originalId = idParts.length > 0 ? idParts[idParts.length - 1] : '';
 
   if (jenis === 'infographic' || konten === 'infografis') {
     return `https://${domain}/id/infografis`;
   }
 
-  // Tipe konten lainnya (publikasi, berita, tabel, dll.) sudah menyimpan URL aslinya
+  if (originalId) {
+    if (jenis === 'publication' || konten === 'publikasi') {
+      return `https://${domain}/publication/${originalId}`;
+    }
+    if (jenis === 'news' || konten === 'berita') {
+      return `https://${domain}/news/${originalId}`;
+    }
+    if (jenis === 'pressrelease' || konten === 'brs' || jenis === 'pressrelease') {
+      return `https://${domain}/pressrelease/${originalId}`;
+    }
+    if (jenis === 'statictable' || konten === 'tabel' || jenis === 'table' || jenis === 'statictable') {
+      try {
+        const base64Id = btoa(originalId + '#1');
+        const slug = judul.toString().toLowerCase().trim()
+          .replace(/[^a-z0-9\s-]/g, '')     // Hapus karakter non-alphanumeric (kecuali spasi/tanda hubung)
+          .replace(/\s+/g, '-')             // Ubah spasi jadi tanda hubung
+          .replace(/-+/g, '-')              // Gabungkan tanda hubung ganda
+          .replace(/^-+|-+$/g, '');         // Potong tanda hubung di awal/akhir
+        return `https://${domain}/statistics-table/1/${base64Id}/${slug}.html`;
+      } catch (e) {
+        console.error('Gagal melakukan encoding Base64 untuk tabel:', e);
+      }
+    }
+  }
+
+  // Fallback ke URL bawaan jika gagal merekonstruksi
   return url;
 }
 
