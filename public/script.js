@@ -324,7 +324,7 @@ function openInfographicModal(data) {
               </a>
               ${data.bpsUrl ? `
               <a href="${data.bpsUrl}" target="_blank" rel="noopener noreferrer" class="info-link-tab" style="margin-left: 8px;">
-                Buka Halaman BPS &nearr;
+                Buka Galeri ${escapeHTML(getMfdName(data.mfd))} &nearr;
               </a>
               ` : ''}
             </div>
@@ -482,6 +482,25 @@ const MFD_DOMAINS = {
   '6474': 'bontangkot.bps.go.id'
 };
 
+const MFD_NAMES = {
+  '0000': 'BPS RI',
+  '6400': 'BPS Provinsi Kaltim',
+  '6401': 'BPS Kabupaten Paser',
+  '6402': 'BPS Kabupaten Kutai Kartanegara',
+  '6403': 'BPS Kabupaten Berau',
+  '6404': 'BPS Kabupaten Kutai Barat',
+  '6405': 'BPS Kabupaten Kutai Timur',
+  '6406': 'BPS Kabupaten Mahakam Ulu',
+  '6409': 'BPS Kabupaten Penajam Paser Utara',
+  '6471': 'BPS Kota Balikpapan',
+  '6472': 'BPS Kota Samarinda',
+  '6474': 'BPS Kota Bontang'
+};
+
+function getMfdName(mfd) {
+  return MFD_NAMES[mfd] || 'BPS';
+}
+
 function getBpsPageUrl(hit) {
   const src = hit._source || {};
   const mfd = src.mfd || '';
@@ -491,14 +510,7 @@ function getBpsPageUrl(hit) {
 
   const domain = MFD_DOMAINS[mfd] || 'kaltim.bps.go.id';
 
-  // Ekstrak ID konten asli dari bagian akhir hit._id (format: type_mfd_originalId)
-  const idParts = hit._id ? hit._id.split('_') : [];
-  const originalId = idParts.length > 0 ? idParts[idParts.length - 1] : '';
-
   if (jenis === 'infographic' || konten === 'infografis') {
-    if (originalId) {
-      return `https://${domain}/id/infografis/${originalId}`;
-    }
     return `https://${domain}/id/infografis`;
   }
 
