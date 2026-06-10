@@ -629,7 +629,7 @@ function renderHits(hits, query) {
           <div class="icon-box">${icon}</div>
           <span class="url">${escapeHTML(urlDisplay)}</span>
         </a>
-        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="result-title">${judulHL}</a>
+        <a href="${escapeHTML(bpsPageUrl)}" target="_blank" rel="noopener noreferrer" class="result-title">${judulHL}</a>
         ${deskripsi ? `<div class="result-snippet">${snippet}</div>` : ''}
         <div class="result-meta">
           <span class="sim-score">${escapeHTML(score)} Skor</span>
