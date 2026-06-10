@@ -149,7 +149,10 @@ document.addEventListener('DOMContentLoaded', () => {
       activeContent = targetTab.dataset.content;
       currentPage = 0;
       const query = DOM.searchInput.value.trim();
-      if (query) executeSearch(query, 0);
+      if (query) {
+        updateBrowserHistory(true);
+        executeSearch(query, 0);
+      }
     });
   });
 
@@ -185,15 +188,127 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Init: baca query dari URL
+  // Init: baca parameter dari URL dan atur kondisi filter agar persisten saat refresh
   const urlParams = new URLSearchParams(window.location.search);
   const query = urlParams.get('q');
   if (query) {
     DOM.searchInput.value = query;
-    executeSearch(query, 0);
+
+    // Tab
+    const tabParam = urlParams.get('tab');
+    if (tabParam && CONTENT_MAP[tabParam] !== undefined) {
+      activeContent = tabParam;
+      DOM.tabs.forEach(t => {
+        if (t.dataset.content === tabParam) {
+          t.classList.add('active');
+        } else {
+          t.classList.remove('active');
+        }
+      });
+    }
+
+    // Waktu
+    const waktuParam = urlParams.get('waktu');
+    if (waktuParam !== null) {
+      const targetRadio = document.querySelector(`input[name="waktu"][value="${waktuParam}"]`);
+      if (targetRadio) {
+        targetRadio.checked = true;
+      }
+    }
+
+    // MFD
+    const mfdParam = urlParams.get('mfd');
+    if (mfdParam !== null && DOM.mfdInput) {
+      DOM.mfdInput.value = mfdParam;
+    }
+
+    // Sort
+    const sortParam = urlParams.get('sort');
+    if (sortParam !== null && DOM.sortInput) {
+      DOM.sortInput.value = sortParam;
+    }
+
+    // BM25 Field
+    const bm25Param = urlParams.get('bm25_field');
+    if (bm25Param !== null && DOM.bm25FieldInput) {
+      DOM.bm25FieldInput.value = bm25Param;
+    }
+
+    // Alpha
+    const alphaParam = urlParams.get('alpha');
+    if (alphaParam !== null && DOM.alphaInput) {
+      DOM.alphaInput.value = alphaParam;
+      updateAdvLabel();
+    }
+
+    // Threshold
+    const thresholdParam = urlParams.get('threshold');
+    if (thresholdParam !== null && DOM.thresholdInput) {
+      DOM.thresholdInput.value = thresholdParam;
+    }
+
+    // Page
+    const pageParam = parseInt(urlParams.get('page'), 10);
+    currentPage = (!isNaN(pageParam) && pageParam > 0) ? pageParam : 0;
+
+    executeSearch(query, currentPage * PAGE_SIZE);
   } else {
     DOM.resultsContainer.innerHTML = '<div style="color:var(--muted); padding:20px 0;">Silakan masukkan kata kunci pencarian.</div>';
   }
+
+  // Handle popstate (tombol Back/Forward browser) untuk menjaga sinkronisasi UI
+  window.addEventListener('popstate', (e) => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const query = urlParams.get('q');
+    if (query) {
+      DOM.searchInput.value = query;
+
+      // Tab
+      const tabParam = urlParams.get('tab') || 'datacontent';
+      activeContent = tabParam;
+      DOM.tabs.forEach(t => {
+        if (t.dataset.content === tabParam) {
+          t.classList.add('active');
+        } else {
+          t.classList.remove('active');
+        }
+      });
+
+      // Waktu
+      const waktuParam = urlParams.get('waktu') || '';
+      const targetRadio = document.querySelector(`input[name="waktu"][value="${waktuParam}"]`);
+      if (targetRadio) {
+        targetRadio.checked = true;
+      }
+
+      // MFD
+      DOM.mfdInput.value = urlParams.get('mfd') || '';
+
+      // Sort
+      DOM.sortInput.value = urlParams.get('sort') || 'relevansi';
+
+      // BM25 Field
+      DOM.bm25FieldInput.value = urlParams.get('bm25_field') || 'judul';
+
+      // Alpha
+      DOM.alphaInput.value = urlParams.get('alpha') || '0.6';
+      updateAdvLabel();
+
+      // Threshold
+      DOM.thresholdInput.value = urlParams.get('threshold') || '0.3';
+
+      // Page
+      const pageParam = parseInt(urlParams.get('page'), 10);
+      currentPage = (!isNaN(pageParam) && pageParam > 0) ? pageParam : 0;
+
+      executeSearch(query, currentPage * PAGE_SIZE);
+    } else {
+      DOM.searchInput.value = '';
+      DOM.resultsContainer.innerHTML = '<div style="color:var(--muted); padding:20px 0;">Silakan masukkan kata kunci pencarian.</div>';
+      DOM.searchStats.innerHTML = '';
+      DOM.paginationContainer.innerHTML = '';
+    }
+  });
 });
 
 // ── UTILITIES ──
@@ -213,10 +328,66 @@ function updateAdvLabel() {
   }
 }
 
+function updateBrowserHistory(usePush = true) {
+  const query = DOM.searchInput.value.trim();
+  if (!query) return;
+
+  const params = new URLSearchParams();
+  params.set('q', query);
+
+  if (activeContent !== 'datacontent') {
+    params.set('tab', activeContent);
+  }
+
+  const waktuRadio = document.querySelector('input[name="waktu"]:checked');
+  const waktuVal = waktuRadio ? waktuRadio.value : '';
+  if (waktuVal) {
+    params.set('waktu', waktuVal);
+  }
+
+  const mfd = DOM.mfdInput.value.trim();
+  if (mfd) {
+    params.set('mfd', mfd);
+  }
+
+  const sort = DOM.sortInput.value;
+  if (sort && sort !== 'relevansi') {
+    params.set('sort', sort);
+  }
+
+  const bm25_field = DOM.bm25FieldInput.value;
+  if (bm25_field && bm25_field !== 'judul') {
+    params.set('bm25_field', bm25_field);
+  }
+
+  const alpha = DOM.alphaInput.value;
+  if (alpha && alpha !== '0.6') {
+    params.set('alpha', alpha);
+  }
+
+  const threshold = DOM.thresholdInput.value;
+  if (threshold && threshold !== '0.3') {
+    params.set('threshold', threshold);
+  }
+
+  if (currentPage > 0) {
+    params.set('page', currentPage);
+  }
+
+  const newUrl = window.location.protocol + '//' + window.location.host + window.location.pathname + '?' + params.toString();
+  
+  if (usePush) {
+    window.history.pushState({ path: newUrl }, '', newUrl);
+  } else {
+    window.history.replaceState({ path: newUrl }, '', newUrl);
+  }
+}
+
 function triggerFilter() {
   const query = DOM.searchInput.value.trim();
   if (!query) return;
   currentPage = 0;
+  updateBrowserHistory(false);
   executeSearch(query, 0);
 }
 
@@ -225,8 +396,7 @@ function triggerSearch() {
   if (!query) return;
   currentPage = 0;
   lastQuery = query;
-  const newUrl = window.location.protocol + '//' + window.location.host + window.location.pathname + '?q=' + encodeURIComponent(query);
-  window.history.pushState({ path: newUrl }, '', newUrl);
+  updateBrowserHistory(true);
   executeSearch(query, 0);
 }
 
@@ -672,6 +842,7 @@ function goToPage(pageNum) {
   if (!query) return;
   currentPage = pageNum;
   const fromOffset = pageNum * PAGE_SIZE;
+  updateBrowserHistory(false);
   executeSearch(query, fromOffset);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }

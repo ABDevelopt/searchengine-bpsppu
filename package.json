@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "build": "uglify-js public/script.js -o public/script.min.js -c -m",
+    "build": "npx uglify-js public/script.js -o public/script.min.js -c -m",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
